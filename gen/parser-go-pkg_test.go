@@ -104,6 +104,18 @@ func TestRun(t *testing.T) {
 			build: "wasm",
 		},
 		{
+			name: "self-closing-vg-comp",
+			infiles: map[string]string{
+				"root.vugu": `<div><vg-comp expr="c.Body"/><h1 vg-content='"still rendered"'></h1></div>`,
+				"go.mod":    "module testcase\nreplace github.com/vugu/vugu => " + pwd + "\n",
+				"main.go":   "package main\nimport \"github.com/vugu/vugu\"\nfunc main(){}\ntype Root struct { Body vugu.Builder }",
+			},
+			out: map[string][]string{
+				"root_gen.go": {`var vgcomp vugu.Builder = c.Body`, `SetInnerHTML\("still rendered"\)`},
+			},
+			build: "default",
+		},
+		{
 			name:      "recursive",
 			opts:      ParserGoPkgOpts{},
 			recursive: true,
