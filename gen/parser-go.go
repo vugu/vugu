@@ -84,6 +84,7 @@ func (p *ParserGo) Parse(r io.Reader, fname string) error {
 	if err != nil {
 		return err
 	}
+	inRaw = expandSelfClosingVGComp(inRaw)
 
 	// use a tokenizer to peek at the first element and see if it's an HTML tag
 	state.isFullHTML = false
@@ -196,6 +197,29 @@ func (p *ParserGo) Parse(r io.Reader, fname string) error {
 		return err
 	}
 	return nil
+}
+
+// The HTML parser ignores the self-closing slash on vg-comp in HTML content.
+func expandSelfClosingVGComp(src []byte) []byte {
+	z := html.NewTokenizer(bytes.NewReader(src))
+	var out bytes.Buffer
+	var end, copied int
+	for tt := z.Next(); tt != html.ErrorToken; tt = z.Next() {
+		end += len(z.Raw())
+		if tt == html.SelfClosingTagToken {
+			name, _ := z.TagName()
+			if string(name) == "vg-comp" {
+				out.Write(src[copied : end-2])
+				out.WriteString("></vg-comp>")
+				copied = end
+			}
+		}
+	}
+	if copied == 0 {
+		return src
+	}
+	out.Write(src[copied:])
+	return out.Bytes()
 }
 
 func removeRedundantDefinitions(fileName string) error {
